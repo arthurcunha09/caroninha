@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Caroninha" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+    </style>
+    <color name="fundo">#F3F6F8</color>
+    <color name="icone_fundo">#A85F05</color>
+</resources>

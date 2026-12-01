@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Convite · Caroninha</title>
+  <link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+  <main>
+    <h1>Convite para o Caroninha</h1>
+    <p>1. Instale o app (só na primeira vez): <a href="https://github.com/arthurcunha09/caroninha/releases/latest">baixar o Caroninha</a>.</p>
+    <p>2. Toque no botão para entrar no grupo. Código do convite: <b id="codigo"></b></p>
+    <a id="abrir" class="botao" href="#">Entrar no grupo</a>
+    <p id="aviso" class="pequeno"></p>
+  </main>
+  <script src="../abrir.js"></script>
+  <script>
+    var c = new URLSearchParams(location.search).get("c") || "";
+    var ok = /^[a-z0-9]{4,12}$/.test(c);
+    document.getElementById("codigo").textContent = ok ? c : "?";
+    prepararBotao("g/" + c, ok);
+  </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+rules_version = '2';
+
+// Regras de acesso do Caroninha. Como a configuração do app é pública,
+// estas regras são a única proteção real dos dados. Cole este arquivo em
+// Firebase > Firestore Database > Regras.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function membro(g) { return logado() && exists(/databases/$(database)/documents/grupos/$(g)/membros/$(eu())); }
+    function motorista(g) {
+      return logado() && get(/databases/$(database)/documents/grupos/$(g)).data.motorista == eu();
+    }
+
+    // Passageiro só pode pôr ou tirar a si mesmo (e quem sai da espera porque abriu vaga).
+    function soEu(antes, depois) {
+      let entrouP = depois.passageiros.toSet().difference(antes.passageiros.toSet());
+      let saiuP = antes.passageiros.toSet().difference(depois.passageiros.toSet());
+      let entrouE = depois.espera.toSet().difference(antes.espera.toSet());
+      let saiuE = antes.espera.toSet().difference(depois.espera.toSet());
+      return depois.diff(antes).affectedKeys().hasOnly(['passageiros', 'espera'])
+        && antes.situacao == 'aberta'
+        && saiuP.hasOnly([eu()])
+        && entrouE.hasOnly([eu()])
+        && entrouP.difference(saiuE).hasOnly([eu()])
+        && saiuE.difference(entrouP).hasOnly([eu()])
+        && depois.passageiros.size() <= depois.vagas;
+    }
+
+    match /usuarios/{uid} {
+      allow read, write: if logado() && eu() == uid;
+    }
+
+    match /convites/{codigo} {
+      allow get: if logado();
+      allow create: if logado()
+        && getAfter(/databases/$(database)/documents/grupos/$(request.resource.data.grupo)).data.motorista == eu();
+    }
+
+    match /grupos/{g} {
+      allow read: if membro(g);
+      allow create: if logado() && request.resource.data.motorista == eu();
+      allow update: if logado() && resource.data.motorista == eu() && request.resource.data.motorista == eu();
+
+      match /membros/{uid} {
+        allow read: if membro(g);
+        allow create, update: if logado() && (eu() == uid || motorista(g))
+          && request.resource.data.keys().hasOnly(['nome']);
+        allow delete: if logado() && (eu() == uid || motorista(g));
+      }
+
+      // Telefone e endereço: só a própria pessoa e o motorista.
+      match /privado/{uid} {
+        allow read, write: if logado() && (eu() == uid || motorista(g));
+      }
+
+      match /caronas/{c} {
+        allow read: if membro(g);
+        allow create, delete: if motorista(g);
+        allow update: if motorista(g) || (membro(g) && soEu(resource.data, request.resource.data));
+      }
+
+      match /meses/{m} {
+        allow read: if membro(g);
+        allow create, delete: if motorista(g);
+        allow update: if motorista(g)
+          || (membro(g)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avisou'])
+              && request.resource.data.avisou.diff(resource.data.get('avisou', {})).affectedKeys().hasOnly([eu()]));
+      }
+    }
+  }
+}

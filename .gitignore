@@ -1,0 +1,20 @@
+# Gerados pela compilação
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.zip
+
+# Segredos: nunca no repositório
+android/app/google-services.json
+*.p12
+*.jks
+*.keystore
+
+# Configurações locais
+.claude/
+.idea/
+*.iml
+.DS_Store

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carro simples de frente, branco, centralizado na área segura do ícone adaptativo (108dp) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,48 L42,38 Q43.5,35 47,35 L61,35 Q64.5,35 66,38 L70,48 Q75,49 75,54 L75,66 Q75,68 73,68 L70,68 L70,72 Q70,74 68,74 L64,74 Q62,74 62,72 L62,68 L46,68 L46,72 Q46,74 44,74 L40,74 Q38,74 38,72 L38,68 L35,68 Q33,68 33,66 L33,54 Q33,49 38,48 Z" />
+    <path
+        android:fillColor="#A85F05"
+        android:pathData="M43,47 L46,40 Q46.7,39 48,39 L60,39 Q61.3,39 62,40 L65,47 Z M41,57 A3.5,3.5 0 1,0 41.01,57 Z M67,57 A3.5,3.5 0 1,0 67.01,57 Z" />
+</vector>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Carona · Caroninha</title>
+  <link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+  <main>
+    <h1>🚗 Carona no Caroninha</h1>
+    <p>Toque no botão para abrir a carona no app e garantir a sua vaga.</p>
+    <a id="abrir" class="botao" href="#">Abrir no Caroninha</a>
+    <p id="aviso" class="pequeno"></p>
+    <p class="pequeno">Ainda não tem o app? <a href="https://github.com/arthurcunha09/caroninha/releases/latest">Baixe aqui</a>.</p>
+  </main>
+  <script src="../abrir.js"></script>
+  <script>
+    var q = new URLSearchParams(location.search);
+    var g = q.get("g"), r = q.get("r");
+    var ok = /^[A-Za-z0-9]+$/.test(g || "") && /^[A-Za-z0-9]+$/.test(r || "");
+    prepararBotao("c/" + g + "/" + r, ok);
+  </script>
+</body>
+</html>
