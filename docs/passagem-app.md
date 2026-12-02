@@ -1,6 +1,6 @@
 # Passagem: Caroninha (app Android)
 
-Atualizado em 01/12/2026 · versão **0.1.0** (versionCode 100).
+Atualizado em 01/12/2026 · versão **0.1.1** (versionCode 101).
 
 ## Objetivo (nas palavras do Arthur)
 
@@ -51,3 +51,9 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 6. Motorista: quem buscar (ordem, WhatsApp de cada um), "Chegamos" desmarcando alguém.
 7. Mês: fechar, cobrar no grupo, "Já paguei" e "Pago".
 8. Grupo: mudar os itens de manutenção, desligar a manutenção, voltar aos sugeridos.
+
+## O que mudou
+
+- 0.1.1: resumo do mês fixo logo acima das abas (Caronas, Mês), sem precisar rolar. Mostra o mês que
+  ainda falta fechar ou receber; depois disso, o mês atual.
+- 0.1.0: primeira versão.

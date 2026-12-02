@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.arthur.caroninha.BuildConfig
@@ -216,14 +217,14 @@ fun TelaPrincipal(link: Link?, linkUsado: () -> Unit) {
 // ---------- Peças comuns ----------
 
 @Composable
-fun BoxScope.Fab(texto: String, icone: ImageVector?, motorista: Boolean, onClick: () -> Unit) {
+fun BoxScope.Fab(texto: String, icone: ImageVector?, motorista: Boolean, acima: Dp = 0.dp, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
         icon = { if (icone != null) Icon(icone, contentDescription = null) },
         text = { Text(texto, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
         containerColor = if (motorista) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
         contentColor = if (motorista) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondary,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        modifier = Modifier.align(Alignment.BottomEnd).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + acima),
     )
 }
 
@@ -263,7 +264,6 @@ fun estadoDaCarona(c: Carona): String = when (c.situacao) {
 fun ListaCaronas(u: Ui, abrir: (String) -> Unit, novaCarona: () -> Unit) {
     val hoje = u.hoje.toString()
     val proximas = u.caronas.filter { it.data >= hoje }.sortedWith(compareBy({ it.data }, { it.hora }))
-    val conta = u.conta(u.mesAtual)
     Box(Modifier.fillMaxSize()) {
         Column {
             Cabecalho(
@@ -271,7 +271,8 @@ fun ListaCaronas(u: Ui, abrir: (String) -> Unit, novaCarona: () -> Unit) {
                 if (u.motorista) "Toque numa carona para ver quem buscar" else "Caronas do ${u.nome(u.grupo.motorista)}",
             )
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 110.dp),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 90.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (proximas.isEmpty()) item {
@@ -287,20 +288,41 @@ fun ListaCaronas(u: Ui, abrir: (String) -> Unit, novaCarona: () -> Unit) {
                     }
                     items(lista, key = { it.id }) { CartaoCarona(u, it, abrir) }
                 }
-                item(key = "resumo") {
-                    val minhas = conta.contagem[u.eu] ?: 0
-                    val texto = if (u.motorista) "${conta.caronas} caronas · ${Formato.brl(conta.total)}"
-                    else "$minhas ${if (minhas == 1) "carona" else "caronas"} · ${Formato.brl(conta.partes[u.eu] ?: 0)}"
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(12.dp)) {
-                            Text("${Formato.nomeMesTitulo(u.mesAtual)} até agora", modifier = Modifier.weight(1f), fontSize = 14.sp)
-                            Text(texto, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    }
-                }
+            }
+            ResumoDoMes(u)
+        }
+        if (u.motorista) Fab("Vou de carro", Icons.Filled.Add, true, acima = 52.dp, onClick = novaCarona)
+    }
+}
+
+/** Resumo do mês fixo logo acima das abas: quanto cada um deve contribuir, sem precisar rolar. */
+@Composable
+fun ResumoDoMes(u: Ui) {
+    val mes = u.mesPadrao()
+    val conta = u.conta(mes)
+    val f = u.fechamento(mes)
+    val nome = Formato.nomeMesTitulo(mes)
+    val (esquerda, direita) = if (u.motorista) {
+        val falta = conta.partes.filterKeys { it !in f.pagos }.values.sum()
+        "$nome: ${conta.caronas} caronas" to
+            if (f.fechado) "faltam ${Formato.brl(falta)} de ${Formato.brl(conta.total)}" else "${Formato.brl(conta.total)} · estimativa"
+    } else {
+        val n = conta.contagem[u.eu] ?: 0
+        val situacao = when {
+            !f.fechado -> "estimativa"
+            u.eu in f.pagos || n == 0 -> "pago"
+            else -> "falta pagar"
+        }
+        "$nome: $n ${if (n == 1) "carona" else "caronas"}" to "${Formato.brl(conta.partes[u.eu] ?: 0)} · $situacao"
+    }
+    Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(esquerda, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(direita, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
-        if (u.motorista) Fab("Vou de carro", Icons.Filled.Add, true, novaCarona)
     }
 }
 
