@@ -1,6 +1,6 @@
 # Passagem: Caroninha (app Android)
 
-Atualizado em 01/12/2026 · versão **0.1.1** (versionCode 101).
+Atualizado em 01/12/2026 · versão **0.2.0** (versionCode 200).
 
 ## Objetivo (nas palavras do Arthur)
 
@@ -14,7 +14,7 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 - 100% gratuito: Firebase Spark (login Google + Firestore). Sem Cloud Functions, logo **sem aviso push**:
   o aviso é a própria mensagem no grupo do WhatsApp, com link.
 - 1 grupo, 1 motorista (dono do carro), ~9 passageiros. Motorista não entra na divisão.
-- Vagas: 4, com 5ª vaga opcional. Lotou → espera por ordem de pedido.
+- Vagas: sempre 5; a 5ª só avisa que o carro vai apertado. Lotou → espera por ordem de pedido.
 - **Só paga quem foi no carro.** Desistir nunca custa nada. Ida e volta contam 2.
 - "Chegamos": o motorista confirma quem foi e os km do trecho (sugere a média das últimas 5 no mesmo sentido,
   porque a rota muda conforme quem vai). Sem "Chegamos", depois do dia conta quem estava na lista, com a km média
@@ -23,9 +23,12 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
   (óleo, pneus, freios, revisões; sugerido = R$ 0,15/km), valor à mão, ou desligada. Botão "voltar aos sugeridos".
 - Mês: total dividido na proporção das caronas; centavos que sobram vão para quem mais andou; valor final ajustável.
   Pix copiável, "Já paguei" do passageiro e "Pago" do motorista.
-- Endereço e telefone só o motorista e a própria pessoa veem (`privado/{uid}`).
+- Sem endereço (o motorista já sabe). Telefone opcional, só o motorista e a própria pessoa veem (`privado/{uid}`).
 - Links: o WhatsApp só deixa tocar em http(s). O app manda `arthurcunha09.github.io/caroninha/c/?g=…&r=…`;
-  a página tem o botão "Abrir no Caroninha" (intent `caroninha://`). São **2 toques** (link + botão), não 1.
+  com App Links (assetlinks.json em `arthurcunha09.github.io`) o Android abre o app direto: **1 toque**.
+  Se não abrir, a página tenta abrir o app sozinha e tem o botão de reserva.
+- Fase de testes: qualquer pessoa do grupo pode pôr alguém na lista e tocar em "Chegamos" (regras do Firestore liberam).
+- Toda mensagem para o grupo aparece para editar antes de abrir o WhatsApp.
 
 ## Onde está cada coisa
 
@@ -53,6 +56,9 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 8. Grupo: mudar os itens de manutenção, desligar a manutenção, voltar aos sugeridos.
 
 ## O que mudou
+
+- 0.2.0: 5ª vaga sempre aberta (só avisa "apertado"); qualquer pessoa põe alguém e confirma quem foi;
+  mensagem editável antes de enviar; sem endereço; link de 1 toque (App Links).
 
 - 0.1.1: resumo do mês fixo logo acima das abas (Caronas, Mês), sem precisar rolar. Mostra o mês que
   ainda falta fechar ou receber; depois disso, o mês atual.

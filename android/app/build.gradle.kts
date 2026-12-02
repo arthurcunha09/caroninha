@@ -12,8 +12,8 @@ if (file("google-services.json").exists()) {
 }
 
 // Numeração: X.Y.Z (Z = correção, Y = recurso novo, X = reestruturação).
-val versao = "0.1.1"
-val codigo = 101 // 0.1.0 = 100, 0.1.1 = 101, 0.2.0 = 200...
+val versao = "0.2.0"
+val codigo = 200 // 0.1.0 = 100, 0.1.1 = 101, 0.2.0 = 200...
 
 android {
     namespace = "br.arthur.caroninha"

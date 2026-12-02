@@ -40,6 +40,15 @@ data class Carona(
     val km: Int? = null,
 ) {
     val livres: Int get() = (vagas - passageiros.size).coerceAtLeast(0)
+
+    /** Com 5 pessoas o carro vai apertado (a 5ª vaga existe sempre, só avisa). */
+    val apertado: Boolean get() = passageiros.size >= VAGAS_CONFORTAVEIS + 1
+
+    companion object {
+        /** Toda carona tem 5 vagas; até 4 vai confortável, a 5ª deixa o carro apertado. */
+        const val VAGAS = 5
+        const val VAGAS_CONFORTAVEIS = 4
+    }
 }
 
 /** Um trecho que entra na conta do mês: quem foi e quantos km. */
@@ -227,6 +236,18 @@ object Formato {
         NumberFormat.getCurrencyInstance(Locale("pt", "BR")).format(centavos / 100.0)
             .replace(' ', ' ').replace(' ', ' ')
 
+    /** "3 vagas" / "1 vaga (apertado)" / "lotada": a 5ª vaga só avisa que o carro fica apertado. */
+    fun vagas(c: Carona): String {
+        val n = c.livres
+        if (n == 0) return "lotada"
+        val conforto = (Carona.VAGAS_CONFORTAVEIS - c.passageiros.size).coerceAtLeast(0)
+        return when {
+            conforto == 0 -> "1 vaga (apertado)"
+            n > conforto -> "$conforto ${if (conforto == 1) "vaga" else "vagas"} (+1 apertado)"
+            else -> "$n ${if (n == 1) "vaga" else "vagas"}"
+        }
+    }
+
     /** "07:10" → "7h10"; "18:00" → "18h". */
     fun hora(h: String): String {
         val p = h.split(":")
@@ -287,7 +308,7 @@ object Mensagens {
     fun anuncio(dia: String, caronas: List<Carona>, link: (Carona) -> String): String = buildString {
         appendLine("🚗 Vou de carro $dia!")
         caronas.forEach { c ->
-            appendLine("${c.sentido.rotulo} às ${Formato.hora(c.hora)} · ${c.livres} ${if (c.livres == 1) "vaga" else "vagas"}")
+            appendLine("${c.sentido.rotulo} às ${Formato.hora(c.hora)} · ${Formato.vagas(c)}")
             appendLine(link(c))
         }
         append("Toque no link para garantir a sua.")

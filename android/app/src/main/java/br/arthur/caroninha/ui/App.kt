@@ -166,7 +166,6 @@ fun TelaEntrada(nomeGoogle: String, codigoDoLink: String?) {
         CampoTexto("Seu nome (como o grupo te chama)", nome, { nome = it })
         CampoTexto("Seu WhatsApp com DDD", telefone, { telefone = it }, KeyboardType.Phone)
         if (modo == 0) {
-            CampoTexto("Seu endereço (só o motorista vê)", endereco, { endereco = it })
         } else {
             CampoTexto("Sua chave Pix (para receber)", pix, { pix = it })
         }

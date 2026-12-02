@@ -147,7 +147,7 @@ fun Assentos(vagas: Int, nomes: List<String>, espera: Int) {
         val total = maxOf(vagas, 5)
         for (i in 0 until total) {
             val ocupado = i < nomes.size && i < vagas
-            val extra = i >= vagas
+            val extra = i >= 4 // 5ª vaga: existe sempre, só deixa o carro apertado
             Box(
                 Modifier.size(22.dp)
                     .background(if (ocupado) MaterialTheme.colorScheme.secondary else Color.Transparent, RoundedCornerShape(7.dp))

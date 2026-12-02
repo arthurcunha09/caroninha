@@ -94,6 +94,8 @@ class Ui(
     val ctx: Context,
     val hoje: LocalDate,
     val adiador: Adiador,
+    /** Abre a mensagem para editar antes de mandar no WhatsApp. */
+    val enviar: (String) -> Unit,
 ) {
     val motorista = grupo.motorista == eu
     val trechos = Conta.trechos(caronas, hoje.toString())
@@ -154,7 +156,8 @@ fun TelaPrincipal(link: Link?, linkUsado: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snack = remember { SnackbarHostState() }
     val adiador = remember { Adiador(scope) }
-    val u = Ui(grupo, Repo.uid, membros, caronas, meses, contatos, snack, scope, ctx, LocalDate.now(), adiador)
+    var mensagem by remember { mutableStateOf<String?>(null) }
+    val u = Ui(grupo, Repo.uid, membros, caronas, meses, contatos, snack, scope, ctx, LocalDate.now(), adiador) { mensagem = it }
 
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var aberta by rememberSaveable { mutableStateOf<String?>(null) }
@@ -212,6 +215,28 @@ fun TelaPrincipal(link: Link?, linkUsado: () -> Unit) {
         }
     }
     if (novaCarona) VouDeCarro(u) { novaCarona = false }
+    mensagem?.let { EditarMensagem(u, it) { mensagem = null } }
+}
+
+/** Mostra a mensagem do grupo para ajustar antes de abrir o WhatsApp. */
+@Composable
+fun EditarMensagem(u: Ui, inicial: String, fechar: () -> Unit) {
+    val estado = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var texto by remember(inicial) { mutableStateOf(inicial) }
+    ModalBottomSheet(onDismissRequest = fechar, sheetState = estado) {
+        Column(
+            Modifier.padding(horizontal = 18.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Mensagem para o grupo", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Dica("Edite à vontade. Mantenha os links para o pessoal reservar com um toque.")
+            OutlinedTextField(value = texto, onValueChange = { texto = it }, minLines = 5, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { compartilhar(u.ctx, texto); fechar() }, modifier = Modifier.fillMaxWidth()) {
+                Text("Enviar no WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(vertical = 6.dp))
+            }
+            BotaoSecundario("Copiar texto") { copiar(u.ctx, texto); u.acao { Recado("Texto copiado") } }
+        }
+    }
 }
 
 // ---------- Peças comuns ----------
@@ -374,7 +399,6 @@ fun VouDeCarro(u: Ui, fechar: () -> Unit) {
     var volta by remember { mutableStateOf(true) }
     var hIda by remember { mutableStateOf(u.grupo.ultimaIda) }
     var hVolta by remember { mutableStateOf(u.grupo.ultimaVolta) }
-    var vagas by remember { mutableIntStateOf(u.grupo.ultimasVagas.coerceIn(4, 5)) }
     ModalBottomSheet(onDismissRequest = fechar, sheetState = estado) {
         Column(
             Modifier.padding(horizontal = 18.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()),
@@ -384,14 +408,13 @@ fun VouDeCarro(u: Ui, fechar: () -> Unit) {
             Segmento(listOf("Hoje", "Amanhã"), dia) { dia = it }
             LinhaTrecho(u.ctx, "Ida", ida, { ida = it }, hIda) { hIda = it }
             LinhaTrecho(u.ctx, "Volta", volta, { volta = it }, hVolta) { hVolta = it }
-            Segmento(listOf("4 vagas", "5 vagas"), vagas - 4) { vagas = it + 4 }
-            Dica("Horários e vagas vêm da última vez. A 5ª vaga dá para abrir depois.")
+            Dica("Os horários vêm da última vez. São 5 vagas: com a 5ª o carro vai apertado. Você revisa a mensagem antes de mandar.")
             Button(
                 onClick = {
                     val data = u.hoje.plusDays(dia.toLong()).toString()
                     u.acao {
-                        val novas = Repo.criarCaronas(data, if (ida) hIda else null, if (volta) hVolta else null, vagas)
-                        compartilhar(u.ctx, Mensagens.anuncio(Formato.diaFalado(data, u.hoje), novas) { Repo.linkCarona(it) })
+                        val novas = Repo.criarCaronas(data, if (ida) hIda else null, if (volta) hVolta else null, Carona.VAGAS)
+                        u.enviar(Mensagens.anuncio(Formato.diaFalado(data, u.hoje), novas) { Repo.linkCarona(it) })
                         Recado(if (novas.size > 1) "Ida e volta criadas" else "Carona criada")
                     }
                     fechar()
@@ -454,7 +477,7 @@ fun DetalheMotorista(u: Ui, c: Carona, voltar: () -> Unit) {
                 when (c.situacao) {
                     Situacao.ABERTA -> {
                         val lista = u.ordem(c.passageiros)
-                        Titulo("Quem buscar", "${c.passageiros.size} de ${c.vagas} vagas")
+                        Titulo("Quem buscar", if (c.apertado) "${c.passageiros.size} pessoas · apertado" else "${c.passageiros.size} de ${c.vagas} vagas")
                         if (lista.isEmpty()) Dica("Ninguém reservou ainda. Avise o grupo.")
                         else {
                             Cartao {
@@ -477,16 +500,12 @@ fun DetalheMotorista(u: Ui, c: Carona, voltar: () -> Unit) {
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BotaoSecundario("+ Pôr alguém", Modifier.weight(1f)) { porAlguem = true }
-                            if (c.vagas < 5) BotaoSecundario("Abrir 5ª vaga", Modifier.weight(1f)) { mudarVagas(u, c, 5) }
-                            else BotaoSecundario("Voltar a 4 vagas", Modifier.weight(1f)) { mudarVagas(u, c, 4) }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BotaoSecundario("Avisar de novo", Modifier.weight(1f)) {
-                                compartilhar(u.ctx, Mensagens.anuncio(Formato.diaFalado(c.data, u.hoje), listOf(c)) { Repo.linkCarona(it) })
+                                u.enviar(Mensagens.anuncio(Formato.diaFalado(c.data, u.hoje), listOf(c)) { Repo.linkCarona(it) })
                             }
-                            BotaoSecundario("Cancelar carona", Modifier.weight(1f)) { cancelar = true }
                         }
-                        Dica("Esqueceu de tocar em \"Chegamos\"? Depois do dia, o app conta quem estava na lista, com a km média.")
+                        BotaoSecundario("Cancelar carona") { cancelar = true }
+                        Dica("Qualquer pessoa da carona pode tocar em \"Chegamos\". Se ninguém tocar, depois do dia o app conta quem estava na lista, com a km média.")
                     }
                     Situacao.FEITA -> {
                         val (g, m) = Conta.custoTrecho(c.km ?: u.kmMedia(c.sentido), u.grupo.custos)
@@ -523,7 +542,7 @@ fun DetalheMotorista(u: Ui, c: Carona, voltar: () -> Unit) {
                     cancelar = false
                     u.acao {
                         Repo.mudarSituacao(c.id, Situacao.CANCELADA)
-                        compartilhar(u.ctx, Mensagens.cancelamento(Formato.diaFalado(c.data, u.hoje), c))
+                        u.enviar(Mensagens.cancelamento(Formato.diaFalado(c.data, u.hoje), c))
                         Recado("Carona cancelada") { Repo.mudarSituacao(c.id, Situacao.ABERTA) }
                     }
                 }) { Text("Cancelar carona") }
@@ -543,7 +562,7 @@ fun LinhaPessoa(u: Ui, n: Int, p: String, subir: (() -> Unit)?, descer: (() -> U
         ) { Text("$n", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary) }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(u.nome(p), fontWeight = FontWeight.Bold)
-            Text(contato?.endereco?.ifBlank { null } ?: "Sem endereço", fontSize = 13.sp, color = Cinza)
+            if (!contato?.telefone.isNullOrBlank()) Text(contato!!.telefone, fontSize = 13.sp, color = Cinza)
         }
         if (subir != null || descer != null) {
             IconButton(onClick = { subir?.invoke() }, enabled = subir != null) { Icon(Icons.Filled.KeyboardArrowUp, "Buscar ${u.nome(p)} antes") }
@@ -700,6 +719,8 @@ fun DetalhePassageiro(u: Ui, c: Carona, voltar: () -> Unit) {
     val lista = u.ordem(c.passageiros)
     val dentro = u.eu in c.passageiros
     val esperando = u.eu in c.espera
+    var chegamos by remember { mutableStateOf(false) }
+    var porAlguem by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             Cabecalho("${c.sentido.rotulo} · ${Formato.hora(c.hora)}", "${Formato.diaTitulo(c.data, u.hoje)} · com $motorista", voltar)
@@ -712,7 +733,7 @@ fun DetalhePassageiro(u: Ui, c: Carona, voltar: () -> Unit) {
                             c.livres > 0 -> Quadro("${c.livres} ${if (c.livres == 1) "vaga livre" else "vagas livres"}", "$motorista busca você em casa.")
                             else -> Quadro("Carona lotada", "Entre na espera: se alguém desistir, a vaga é sua.")
                         }
-                        Titulo("Quem vai", "${c.passageiros.size} de ${c.vagas}")
+                        Titulo("Quem vai", if (c.apertado) "${c.passageiros.size} · apertado" else "${c.passageiros.size} de ${c.vagas}")
                         Assentos(c.vagas, lista.map { u.nome(it) }, c.espera.size)
                         Text(lista.joinToString(", ") { u.nomeOuVoce(it) }.ifEmpty { "Ninguém ainda. Seja o primeiro." })
                         if (c.espera.isNotEmpty()) {
@@ -730,10 +751,17 @@ fun DetalhePassageiro(u: Ui, c: Carona, voltar: () -> Unit) {
                             }
                             Dica("Desistir não custa nada. Só paga quem vai no carro.")
                         }
+                        Titulo("Ajudar o $motorista")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BotaoSecundario("+ Pôr alguém", Modifier.weight(1f)) { porAlguem = true }
+                            BotaoSecundario("Chegamos", Modifier.weight(1f)) { chegamos = true }
+                        }
+                        Dica("Pôr na lista quem respondeu só no grupo. Ao chegar, qualquer um confirma quem foi.")
                     }
                     Situacao.FEITA -> {
                         val foi = u.eu in c.foram
                         Quadro(if (foi) "Você foi nesta" else "Você não foi nesta", if (foi) "Conta 1 carona no mês." else "Não conta para você.", destaque = foi)
+                        BotaoSecundario("Corrigir quem foi") { chegamos = true }
                     }
                     Situacao.CANCELADA -> Quadro("$motorista cancelou esta carona", "Ninguém paga por ela.")
                 }
@@ -743,6 +771,8 @@ fun DetalhePassageiro(u: Ui, c: Carona, voltar: () -> Unit) {
             Fab(if (c.livres > 0) "Vou" else "Entrar na espera", if (c.livres > 0) Icons.Filled.Check else null, false) { reservar(u, c) }
         }
     }
+    if (chegamos) Chegamos(u, c) { chegamos = false }
+    if (porAlguem) PorAlguem(u, c) { porAlguem = false }
 }
 
 // ---------- Mês ----------
@@ -879,7 +909,7 @@ fun MesMotorista(u: Ui) {
         if (f.fechado && conta.partes.keys.any { it !in f.pagos }) {
             Fab("Cobrar no grupo", Icons.Filled.Share, true) {
                 val linhas = conta.partes.filterKeys { it !in f.pagos }.map { (p, v) -> Triple(u.nome(p), conta.contagem[p] ?: 0, v) }
-                compartilhar(u.ctx, Mensagens.cobranca(mes, linhas, u.grupo.pix))
+                u.enviar(Mensagens.cobranca(mes, linhas, u.grupo.pix))
             }
         }
     }
@@ -956,7 +986,7 @@ fun GrupoMotorista(u: Ui) {
                 Dica("Mande no grupo do WhatsApp. Quem tocar entra com a conta Google.")
                 Text("Código: ${u.grupo.convite}", fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { compartilhar(u.ctx, Mensagens.convite(u.grupo.nome, link, u.grupo.convite)) }, modifier = Modifier.weight(1f)) { Text("Mandar convite") }
+                    Button(onClick = { u.enviar(Mensagens.convite(u.grupo.nome, link, u.grupo.convite)) }, modifier = Modifier.weight(1f)) { Text("Mandar convite") }
                     BotaoSecundario("Copiar link", Modifier.weight(1f)) { copiar(u.ctx, link); u.acao { Recado("Link copiado") } }
                 }
             }
@@ -1021,11 +1051,11 @@ fun GrupoMotorista(u: Ui) {
                     val c = u.contatos[p]
                     Column {
                         Text(u.nome(p) + if (p == u.grupo.motorista) " · motorista" else "", fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(c?.telefone?.ifBlank { null }, c?.endereco?.ifBlank { null }).joinToString(" · ").ifEmpty { "Sem contato" }, fontSize = 13.sp, color = Cinza)
+                        Text(c?.telefone?.ifBlank { null } ?: "Sem WhatsApp cadastrado", fontSize = 13.sp, color = Cinza)
                     }
                 }
             }
-            Dica("Endereço e telefone só aparecem para você, o motorista.")
+            Dica("O WhatsApp de cada um só aparece para você, o motorista.")
             MeusDados(u)
         }
     }
@@ -1053,7 +1083,6 @@ fun MeusDados(u: Ui) {
     Cartao {
         CampoTexto("Seu nome", nome, { nome = it })
         CampoTexto("Seu WhatsApp com DDD", telefone, { telefone = it }, KeyboardType.Phone)
-        if (!u.motorista) CampoTexto("Seu endereço (só o motorista vê)", endereco, { endereco = it })
         BotaoSecundario("Salvar") {
             u.acao { Repo.salvarMeusDados(nome.trim(), telefone.trim(), endereco.trim()); Recado("Dados salvos") }
         }

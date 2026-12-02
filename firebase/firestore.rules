@@ -13,19 +13,12 @@ service cloud.firestore {
       return logado() && get(/databases/$(database)/documents/grupos/$(g)).data.motorista == eu();
     }
 
-    // Passageiro só pode pôr ou tirar a si mesmo (e quem sai da espera porque abriu vaga).
-    function soEu(antes, depois) {
-      let entrouP = depois.passageiros.toSet().difference(antes.passageiros.toSet());
-      let saiuP = antes.passageiros.toSet().difference(depois.passageiros.toSet());
-      let entrouE = depois.espera.toSet().difference(antes.espera.toSet());
-      let saiuE = antes.espera.toSet().difference(depois.espera.toSet());
-      return depois.diff(antes).affectedKeys().hasOnly(['passageiros', 'espera'])
-        && antes.situacao == 'aberta'
-        && saiuP.hasOnly([eu()])
-        && entrouE.hasOnly([eu()])
-        && entrouP.difference(saiuE).hasOnly([eu()])
-        && saiuE.difference(entrouP).hasOnly([eu()])
-        && depois.passageiros.size() <= depois.vagas;
+    // Fase de testes: qualquer pessoa do grupo pode pôr ou tirar alguém da lista,
+    // confirmar quem foi ("Chegamos") e corrigir os km. Dia, hora e sentido só o motorista muda.
+    function mudancaDeMembro(antes, depois) {
+      return depois.diff(antes).affectedKeys().hasOnly(['passageiros', 'espera', 'situacao', 'foram', 'km'])
+        && depois.passageiros.size() <= depois.vagas
+        && depois.situacao in ['aberta', 'feita', 'cancelada'];
     }
 
     match /usuarios/{uid} {
@@ -58,7 +51,7 @@ service cloud.firestore {
       match /caronas/{c} {
         allow read: if membro(g);
         allow create, delete: if motorista(g);
-        allow update: if motorista(g) || (membro(g) && soEu(resource.data, request.resource.data));
+        allow update: if motorista(g) || (membro(g) && mudancaDeMembro(resource.data, request.resource.data));
       }
 
       match /meses/{m} {

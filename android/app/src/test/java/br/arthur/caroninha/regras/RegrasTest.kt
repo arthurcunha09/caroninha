@@ -207,10 +207,22 @@ class RegrasTest {
 
     @Test
     fun mensagemDoGrupo() {
-        val c = carona("x", sentido = Sentido.IDA, passageiros = listOf("a"))
+        val c = carona("x", sentido = Sentido.IDA, vagas = Carona.VAGAS, passageiros = listOf("a"))
         val txt = Mensagens.anuncio("amanhã", listOf(c)) { "https://site/c/?r=${it.id}" }
         assertTrue(txt.startsWith("🚗 Vou de carro amanhã!"))
-        assertTrue(txt.contains("Ida às 7h10 · 3 vagas"))
+        assertTrue(txt.contains("Ida às 7h10 · 3 vagas (+1 apertado)"))
         assertTrue(txt.contains("https://site/c/?r=x"))
+    }
+
+    @Test
+    fun quintaVagaSempreAbertaSoAvisaApertado() {
+        fun c(n: Int) = carona(vagas = Carona.VAGAS, passageiros = (1..n).map { "p$it" })
+        assertEquals("4 vagas (+1 apertado)", Formato.vagas(c(0)))
+        assertEquals("1 vaga (+1 apertado)", Formato.vagas(c(3)))
+        assertEquals("1 vaga (apertado)", Formato.vagas(c(4)))
+        assertEquals("lotada", Formato.vagas(c(5)))
+        assertTrue(c(5).apertado)
+        assertEquals(Vagas.Resultado.VAGA, Vagas.entrar(c(4), "x").second) // 5ª entra sem precisar abrir
+        assertEquals(Vagas.Resultado.ESPERA, Vagas.entrar(c(5), "x").second)
     }
 }

@@ -20,6 +20,14 @@
     }
     var android = /android/i.test(navigator.userAgent);
     botao.href = android ? intentPara(caminho) : DOWNLOAD;
-    if (!android) aviso.textContent = "O Caroninha é um app para Android. Abra este link no celular.";
+    if (!android) {
+      aviso.textContent = "O Caroninha é um app para Android. Abra este link no celular.";
+      return;
+    }
+    // Normalmente o Android já abre o app direto pelo link (sem passar por aqui).
+    // Se esta página abriu, tenta abrir o app sozinha; o botão fica de reserva.
+    aviso.textContent = "Abrindo o Caroninha…";
+    setTimeout(function () { location.href = intentPara(caminho); }, 150);
+    setTimeout(function () { aviso.textContent = "Se o app não abriu, toque no botão."; }, 2500);
   };
 })();

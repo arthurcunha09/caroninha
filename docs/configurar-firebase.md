@@ -8,9 +8,9 @@ Só o login com Google e o banco Firestore são usados: nada de Cloud Functions.
 1. Abra <https://console.firebase.google.com> e crie um projeto (ex.: `caroninha`).
    Pode desligar o Google Analytics.
 2. Em **Criação > Authentication > Método de login**, ative **Google**.
-3. Em **Criação > Firestore Database**, crie o banco em **modo de produção**
-   (região `southamerica-east1`, São Paulo).
-4. Na aba **Regras** do Firestore, cole todo o arquivo [`firebase/firestore.rules`](../firebase/firestore.rules) e publique.
+3. No menu da esquerda, abra **Bancos de dados e armazenamento > Firestore** (não é o "Realtime Database")
+   e toque em **Criar banco de dados**: **modo de produção**, região `southamerica-east1` (São Paulo).
+4. Com o banco criado, na aba **Regras** do Firestore, cole todo o arquivo [`firebase/firestore.rules`](../firebase/firestore.rules) e publique.
 
 ## 2. Registrar o app Android
 
@@ -22,6 +22,8 @@ Só o login com Google e o banco Firestore são usados: nada de Cloud Functions.
    Ele precisa ser baixado **depois** de ativar o login com Google (senão falta o `default_web_client_id`).
 
 ## 3. Guardar os segredos no GitHub
+
+Já feito: `CARONINHA_KEYSTORE` e `CARONINHA_KEYSTORE_SENHA` (01/12/2026). Falta só o `GOOGLE_SERVICES_JSON`.
 
 Em **github.com/arthurcunha09/caroninha > Settings > Secrets and variables > Actions**, crie:
 
@@ -50,5 +52,6 @@ instalar apps do navegador).
 
 ## 5. Links do WhatsApp
 
-Os links que o app manda no grupo apontam para `https://arthurcunha09.github.io/caroninha/`.
-Para eles funcionarem, ative o GitHub Pages: **Settings > Pages > Branch `main`, pasta `/docs`**.
+Já feito: o GitHub Pages está ligado em `https://arthurcunha09.github.io/caroninha/`, e o repositório
+`arthurcunha09.github.io` guarda o `.well-known/assetlinks.json`, que faz o Android abrir o app direto
+pelo link (1 toque). Se o celular ainda abrir a página, ela tenta abrir o app sozinha e tem um botão de reserva.

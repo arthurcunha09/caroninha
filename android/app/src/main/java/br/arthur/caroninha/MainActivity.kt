@@ -18,7 +18,21 @@ sealed interface Link {
 
     companion object {
         fun de(u: Uri?): Link? {
-            if (u == null || u.scheme != "caroninha") return null
+            if (u == null) return null
+            // Link do site (https://arthurcunha09.github.io/caroninha/c/?g=…&r=… ou /g/?c=…)
+            if (u.scheme == "https") {
+                val seg = u.pathSegments
+                return when (seg.getOrNull(1)) {
+                    "c" -> {
+                        val g = u.getQueryParameter("g")
+                        val r = u.getQueryParameter("r")
+                        if (g.isNullOrBlank() || r.isNullOrBlank()) null else Carona(g, r)
+                    }
+                    "g" -> u.getQueryParameter("c")?.takeIf { it.isNotBlank() }?.let { Convite(it) }
+                    else -> null
+                }
+            }
+            if (u.scheme != "caroninha") return null
             val p = u.pathSegments
             return when (u.host) {
                 "c" -> if (p.size >= 2) Carona(p[0], p[1]) else null

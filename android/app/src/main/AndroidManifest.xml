@@ -34,6 +34,17 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="caroninha" />
             </intent-filter>
+            <!-- Link de 1 toque: o link do WhatsApp abre direto o app (Android App Links,
+                 verificado pelo arquivo assetlinks.json em arthurcunha09.github.io) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="arthurcunha09.github.io" />
+                <data android:path="/caroninha/c/" />
+                <data android:path="/caroninha/g/" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
