@@ -215,6 +215,15 @@ class RegrasTest {
     }
 
     @Test
+    fun comparaVersoes() {
+        assertTrue(Versao.maisNova("0.3.0", "0.2.0"))
+        assertTrue(Versao.maisNova("v0.10.0", "0.9.3"))
+        assertTrue(Versao.maisNova("1.0", "0.9.9"))
+        assertTrue(!Versao.maisNova("0.2.0", "0.2.0"))
+        assertTrue(!Versao.maisNova("0.1.9", "0.2.0"))
+    }
+
+    @Test
     fun quintaVagaSempreAbertaSoAvisaApertado() {
         fun c(n: Int) = carona(vagas = Carona.VAGAS, passageiros = (1..n).map { "p$it" })
         assertEquals("4 vagas (+1 apertado)", Formato.vagas(c(0)))

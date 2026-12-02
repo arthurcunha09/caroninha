@@ -91,8 +91,9 @@ jobs:
           ARQ="$RUNNER_TEMP/Caroninha-$VERSAO.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ARQ" --clobber
+            gh release edit "$TAG" --notes-file novidades.txt
           else
             gh release create "$TAG" "$ARQ" --target "$GITHUB_SHA" \
               --title "Caroninha $VERSAO" \
-              --notes "Baixe o arquivo Caroninha-$VERSAO.apk abaixo e abra no celular Android."
+              --notes-file novidades.txt
           fi

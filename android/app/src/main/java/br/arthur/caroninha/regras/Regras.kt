@@ -303,6 +303,21 @@ object Formato {
     }
 }
 
+object Versao {
+    /** "0.10.0" é mais nova que "0.9.3"; aceita "v0.2.0". */
+    fun maisNova(candidata: String, atual: String): Boolean {
+        fun partes(v: String) = v.trim().removePrefix("v").split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val a = partes(candidata)
+        val b = partes(atual)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+}
+
 /** Textos que vão para o grupo do WhatsApp. */
 object Mensagens {
     fun anuncio(dia: String, caronas: List<Carona>, link: (Carona) -> String): String = buildString {

@@ -36,6 +36,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.arthur.caroninha.BuildConfig
 import br.arthur.caroninha.Link
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import br.arthur.caroninha.dados.Atualizacao
 import br.arthur.caroninha.dados.Estado
 import br.arthur.caroninha.dados.Repo
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -58,7 +65,56 @@ fun App(link: Link?, linkUsado: () -> Unit) {
             is Estado.SemGrupo -> TelaEntrada(e.nome, (link as? Link.Convite)?.codigo)
             is Estado.ComGrupo -> TelaPrincipal(link, linkUsado)
         }
+        AvisoAtualizacao()
     }
+}
+
+/** Quando há versão nova no GitHub: "Atualizar" baixa e o Android pede a confirmação. */
+@Composable
+fun AvisoAtualizacao() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var nova by remember { mutableStateOf<Atualizacao.Nova?>(null) }
+    var depois by remember { mutableStateOf(false) }
+    val progresso by Atualizacao.progresso.collectAsState()
+    val erro by Atualizacao.erro.collectAsState()
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    // Confere ao abrir o app e sempre que ele volta para a tela.
+    LaunchedEffect(Unit) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            Atualizacao.verificar(BuildConfig.VERSION_NAME)?.let { if (it.versao != nova?.versao) depois = false; nova = it }
+        }
+    }
+    val n = nova ?: return
+    if (depois) return
+    AlertDialog(
+        onDismissRequest = { if (progresso == null) depois = true },
+        title = { Text("Versão ${n.versao} disponível") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Você está na ${BuildConfig.VERSION_NAME}. Toque em Atualizar e confirme no aviso do Android.")
+                n.notas.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.take(6).forEach {
+                    Text(it, fontSize = 13.sp, color = Cinza)
+                }
+                progresso?.let {
+                    LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
+                    Text("Baixando… ${(it * 100).toInt()}%", fontSize = 13.sp)
+                }
+                erro?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = progresso == null,
+                onClick = {
+                    if (!Atualizacao.precisaPermissao(ctx)) scope.launch { Atualizacao.instalar(ctx, n) }
+                },
+            ) { Text("Atualizar") }
+        },
+        dismissButton = {
+            TextButton(enabled = progresso == null, onClick = { depois = true }) { Text("Depois") }
+        },
+    )
 }
 
 @Composable

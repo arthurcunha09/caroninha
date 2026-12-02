@@ -1,6 +1,6 @@
 # Passagem: Caroninha (app Android)
 
-Atualizado em 01/12/2026 · versão **0.2.0** (versionCode 200).
+Atualizado em 01/12/2026 · versão **0.3.0** (versionCode 300).
 
 ## Objetivo (nas palavras do Arthur)
 
@@ -39,7 +39,7 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 
 ## Pendências
 
-- Arthur: configurar Firebase e segredos (`docs/configurar-firebase.md`) e ativar o GitHub Pages.
+- Firebase, segredos e GitHub Pages: configurados em 01/12/2026.
 - Testar no celular (lista abaixo). Depois: 2 semanas de uso real, SUS ≥ 80.
 - Ideias para depois: tutorial de novidades por versão; tirar alguém do grupo; aviso push gratuito
   (ex.: Cloudflare Workers chamando o FCM).
@@ -57,6 +57,9 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 
 ## O que mudou
 
+- 0.3.0: o app confere a última versão no GitHub (ao abrir e ao voltar para a tela) e mostra "Versão X disponível";
+  "Atualizar" baixa o APK e o Android pede uma confirmação. Na 1ª vez, o Android pede para permitir que o
+  Caroninha instale apps. As novidades de cada versão ficam em `android/novidades.txt` (vão para o Release).
 - 0.2.0: 5ª vaga sempre aberta (só avisa "apertado"); qualquer pessoa põe alguém e confirma quem foi;
   mensagem editável antes de enviar; sem endereço; link de 1 toque (App Links).
 

@@ -1,0 +1,5 @@
+• O app avisa quando sai versão nova e se atualiza com um toque.
+• Toda carona tem 5 vagas; a 5ª só avisa que o carro vai apertado.
+• Qualquer pessoa pode pôr alguém na lista e tocar em "Chegamos".
+• A mensagem para o grupo pode ser editada antes de enviar.
+• O link do WhatsApp abre o app direto.

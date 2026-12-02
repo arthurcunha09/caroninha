@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Atualização dentro do app (o Android sempre pede confirmação) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Para abrir o WhatsApp direto ao avisar o grupo -->
     <queries>
@@ -46,5 +48,9 @@
                 <data android:path="/caroninha/g/" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".dados.ReceptorInstalacao"
+            android:exported="false" />
     </application>
 </manifest>
