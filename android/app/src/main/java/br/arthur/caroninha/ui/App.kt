@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import br.arthur.caroninha.BuildConfig
 import br.arthur.caroninha.Link
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
@@ -53,7 +54,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun App(link: Link?, linkUsado: () -> Unit) {
     val estado by Repo.estado.collectAsState()
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Surface dá a cor de texto certa (clara no modo escuro) para todas as telas.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Box(Modifier.fillMaxSize()) {
         when (val e = estado) {
             Estado.Carregando -> Carregando()
             Estado.SemConfig -> Aviso(
@@ -66,7 +68,7 @@ fun App(link: Link?, linkUsado: () -> Unit) {
             is Estado.ComGrupo -> TelaPrincipal(link, linkUsado)
         }
         AvisoAtualizacao()
-    }
+    } }
 }
 
 /** Quando há versão nova no GitHub: "Atualizar" baixa e o Android pede a confirmação. */
@@ -181,7 +183,9 @@ fun TelaLogin() {
                     erro = null
                     val opcoes = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                         .requestIdToken(ctx.getString(id)).requestEmail().build()
-                    entrar.launch(GoogleSignIn.getClient(ctx, opcoes).signInIntent)
+                    // Sai da conta Google lembrada antes, para sempre aparecer a escolha de conta.
+                    val cliente = GoogleSignIn.getClient(ctx, opcoes)
+                    cliente.signOut().addOnCompleteListener { entrar.launch(cliente.signInIntent) }
                 }
             },
             enabled = !ocupado,

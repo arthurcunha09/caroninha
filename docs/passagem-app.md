@@ -1,6 +1,6 @@
 # Passagem: Caroninha (app Android)
 
-Atualizado em 01/12/2026 · versão **0.3.0** (versionCode 300).
+Atualizado em 01/12/2026 · versão **0.3.1** (versionCode 301).
 
 ## Objetivo (nas palavras do Arthur)
 
@@ -57,6 +57,7 @@ Regra de ouro: nenhuma ação dá mais trabalho que votar numa enquete.
 
 ## O que mudou
 
+- 0.3.1: escolha de conta Google aparece de novo ao trocar de conta; texto legível no modo escuro.
 - 0.3.0: o app confere a última versão no GitHub (ao abrir e ao voltar para a tela) e mostra "Versão X disponível";
   "Atualizar" baixa o APK e o Android pede uma confirmação. Na 1ª vez, o Android pede para permitir que o
   Caroninha instale apps. As novidades de cada versão ficam em `android/novidades.txt` (vão para o Release).
